@@ -1,0 +1,60 @@
+{
+  "name": "one-row-tabs",
+  "displayName": "One Row Tabs",
+  "description": "A calm, modern tab bar: one row, readable names, and every open tab one shortcut away.",
+  "version": "1.1.1",
+  "publisher": "abdelrahman-magdy",
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/Abdelrahman-Magdy-Elawady/one-row-tabs.git" },
+  "bugs": "https://github.com/Abdelrahman-Magdy-Elawady/one-row-tabs/issues",
+  "homepage": "https://github.com/Abdelrahman-Magdy-Elawady/one-row-tabs#readme",
+  "icon": "media/icon.png",
+  "galleryBanner": { "color": "#181818", "theme": "dark" },
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "keywords": ["tabs", "tab bar", "modern ui", "switcher", "editor tabs"],
+  "main": "./extension.js",
+  "extensionKind": ["ui"],
+  "activationEvents": ["onStartupFinished"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "commands": [
+      { "command": "oneRowTabs.show", "title": "Show All Tabs", "category": "One Row Tabs" },
+      { "command": "oneRowTabs.turnOn", "title": "Turn On", "category": "One Row Tabs" },
+      { "command": "oneRowTabs.turnOff", "title": "Turn Off", "category": "One Row Tabs" }
+    ],
+    "keybindings": [
+      { "command": "oneRowTabs.show", "key": "alt+q" }
+    ],
+    "configuration": {
+      "title": "One Row Tabs",
+      "properties": {
+        "oneRowTabs.size": {
+          "type": "string",
+          "enum": ["normal", "large", "extraLarge"],
+          "enumItemLabels": ["Normal", "Large", "Extra Large"],
+          "default": "normal",
+          "scope": "application",
+          "markdownDescription": "How big the tabs and the list of all tabs are, including their text and icons. The bigger sizes need `#workbench.editor.wrapTabs#`, so choosing one turns that setting on. Your tabs still stay on one row."
+        }
+      }
+    },
+    "configurationDefaults": {
+      "terminal.integrated.commandsToSkipShell": ["oneRowTabs.show"]
+    }
+  },
+  "scripts": {
+    "vscode:uninstall": "node ./uninstall.js",
+    "test": "node --test test/unit.test.js",
+    "test:vscode": "node test/vscode.js",
+    "package": "vsce package"
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "^2.5.2",
+    "@vscode/vsce": "^3.6.0",
+    "playwright-core": "^1.55.0"
+  }
+}

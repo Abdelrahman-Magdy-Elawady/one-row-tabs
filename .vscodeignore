@@ -1,0 +1,10 @@
+test/**
+node_modules/**
+.vscode-test/**
+.gitignore
+app-root.json
+*.vsix
+media/*.svg
+media/screenshot*
+package-lock.json
+.impeccable/**

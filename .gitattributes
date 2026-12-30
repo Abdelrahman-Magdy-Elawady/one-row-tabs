@@ -1,0 +1,2 @@
+# The extension compares its files by hash, so line endings must not change.
+* text=auto eol=lf
