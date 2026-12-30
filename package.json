@@ -2,7 +2,7 @@
   "name": "one-row-tabs",
   "displayName": "One Row Tabs",
   "description": "A calm, modern tab bar: one row, readable names, and every open tab one shortcut away.",
-  "version": "1.1.1",
+  "version": "1.2.0",
   "publisher": "abdelrahman-magdy",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/Abdelrahman-Magdy-Elawady/one-row-tabs.git" },
@@ -38,7 +38,7 @@
           "enumItemLabels": ["Normal", "Large", "Extra Large"],
           "default": "normal",
           "scope": "application",
-          "markdownDescription": "How big the tabs and the list of all tabs are, including their text and icons. The bigger sizes need `#workbench.editor.wrapTabs#`, so choosing one turns that setting on. Your tabs still stay on one row."
+          "markdownDescription": "How tall the tabs and the rows in the list of all tabs are. The text keeps its size. The bigger sizes need `#workbench.editor.wrapTabs#`, so choosing one turns that setting on. Your tabs still stay on one row."
         }
       }
     },

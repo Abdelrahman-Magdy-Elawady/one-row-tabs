@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Tabs show long names in full instead of shortening them.
+- The Large and Extra Large sizes now only make tabs and list rows taller. Text and icons keep their normal size.
+
 ## 1.1.1
 
 - Screenshots in the description, and links to the source code and to report problems.

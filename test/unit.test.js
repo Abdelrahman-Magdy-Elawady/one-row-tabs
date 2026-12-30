@@ -4,7 +4,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 const patch = require('../patch');
-const { shortName, pickVisible } = require('../ui/one-row-tabs.js');
+const { pickVisible } = require('../ui/one-row-tabs.js');
 
 function fakeApp(html) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ort-'));
@@ -45,15 +45,6 @@ test('an unknown workbench.html is left alone', () => {
   assert.deepEqual(fs.readdirSync(app.dir), ['workbench.html']);
 });
 
-test('names that start the same are told apart', () => {
-  const names = ['Implement landing page hero', 'Implement landing page footer', 'Fix login'];
-  assert.equal(shortName(names[0], names), 'Implement… hero');
-  assert.equal(shortName(names[1], names), 'Implement… footer');
-  assert.equal(shortName(names[2], names), '');
-  assert.equal(shortName('BookingCalendarContainer.test.tsx', ['BookingCalendarContainer.tsx']), '');
-  assert.equal(shortName('The very same long session name', ['The very same long session name']), '');
-});
-
 const tab = (rank, more = {}) => ({ rank, width: 100, ...more });
 test('the row keeps the active tab and the most recent ones', () => {
   const tabs = [tab(9), tab(2), tab(9), tab(0, { active: true }), tab(1)];
@@ -61,6 +52,11 @@ test('the row keeps the active tab and the most recent ones', () => {
   assert.deepEqual([...pickVisible(tabs, 10)], [3]);
   assert.equal(pickVisible(tabs, 500).size, 5);
   assert.equal(pickVisible([], 500).size, 0);
+});
+
+test('a tab too wide for the space left does not leave that space empty', () => {
+  const tabs = [tab(0, { active: true }), tab(1, { width: 400 }), tab(2)];
+  assert.deepEqual([...pickVisible(tabs, 300)], [0, 2]);
 });
 
 test('many pinned tabs cannot push out the tabs in use', () => {

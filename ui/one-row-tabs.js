@@ -5,41 +5,28 @@
 
   const GAP = 2;
 
-  /** "Landing page for Acme, pricing" next to "Landing page for Acme, footer" becomes "Landing… pricing". */
-  function shortName(name, others) {
-    let shared = 0;
-    for (const other of others) {
-      if (other === name) continue;
-      let n = 0;
-      while (n < name.length && name[n] === other[n]) n++;
-      shared = Math.max(shared, n);
-    }
-    const cut = name.lastIndexOf(' ', shared) + 1;
-    if (cut < 12) return '';
-    return `${name.slice(0, Math.min(name.indexOf(' '), 10))}… ${name.slice(cut)}`;
-  }
-
-  /** Which tabs fit: the active one, pinned ones up to half the row, then the most recently used. */
+  /**
+   * Which tabs fit: the active one, pinned ones up to half the row, then the most recently used.
+   * Names are never cut, so one tab can be very wide. If it does not fit, the next one that does takes the space.
+   */
   function pickVisible(tabs, room) {
     const show = new Set();
     let used = 0;
     const take = (i, limit) => {
-      if (show.has(i)) return true;
-      if (show.size && used + tabs[i].width > limit) return false;
+      if (show.has(i) || (show.size && used + tabs[i].width > limit)) return;
       show.add(i);
       used += tabs[i].width;
-      return true;
     };
     const active = tabs.findIndex(tab => tab.active);
     if (active >= 0) take(active, room);
     const order = tabs.map((_, i) => i).sort((a, b) => tabs[a].rank - tabs[b].rank || a - b);
-    for (const i of order) if (tabs[i].pinned && !take(i, room / 2)) break;
-    for (const i of order) if (!take(i, room)) break;
+    for (const i of order) if (tabs[i].pinned) take(i, room / 2);
+    for (const i of order) take(i, room);
     return show;
   }
 
   if (typeof document === 'undefined') {
-    module.exports = { shortName, pickVisible };
+    module.exports = { pickVisible };
     return;
   }
 
@@ -98,22 +85,6 @@
     else el.removeAttribute(name);
   }
 
-  const cutOff = new Map();
-  function isCutOff(item) {
-    // The name has less space when a button sits next to it.
-    const key = `${item.name}|${item.detail}|${item.active || item.pinned || item.dirty}`;
-    if (!cutOff.has(key)) {
-      if (cutOff.size > 1000) cutOff.clear();
-      item.label.querySelector('.label-name')?.removeAttribute('data-ort-short');
-      const text = item.label.querySelector('.monaco-icon-label-container');
-      // Measures the text itself: which element clips it differs between VS Code's classic and modern looks.
-      const range = document.createRange();
-      if (text) range.selectNodeContents(text);
-      cutOff.set(key, !!text && range.getBoundingClientRect().width > text.clientWidth + 1);
-    }
-    return cutOff.get(key);
-  }
-
   function layoutStrip(strip, title) {
     const bar = strip.querySelector('.tabs-container');
     let button = strip.querySelector(':scope > .ort-more');
@@ -131,8 +102,6 @@
     }
 
     const items = tabsOf(strip).map(tab => read(tab, title));
-    const names = items.map(item => item.name);
-    for (const item of items) setAttribute(item.label.querySelector('.label-name'), 'data-ort-short', isCutOff(item) && shortName(item.name, names));
     for (const item of items) {
       const at = recent.indexOf(item.key);
       item.rank = at < 0 ? Infinity : at;
@@ -212,7 +181,6 @@
     if (!value || value === size) return;
     size = value;
     localStorage.setItem('one-row-tabs.size', value); // the next start has the right size from the first moment
-    cutOff.clear();
     allTitles().forEach(layoutTitle);
   }
 
@@ -265,7 +233,6 @@
         title.removeAttribute('data-ort');
         for (const el of title.querySelectorAll('.ort-more')) el.remove();
         for (const el of title.querySelectorAll('[data-ort-hidden]')) el.removeAttribute('data-ort-hidden');
-        for (const el of title.querySelectorAll('[data-ort-short]')) el.removeAttribute('data-ort-short');
       }
     }
     allTitles().forEach(layoutTitle);
@@ -367,7 +334,6 @@
     // The tab's own label brings the right icon for every icon theme.
     const label = item.label.cloneNode(true);
     label.classList.remove('tab-label');
-    label.querySelector('[data-ort-short]')?.removeAttribute('data-ort-short');
     label.removeAttribute('aria-label');
     if (!item.name) label.querySelector('.label-name')?.append('Untitled');
     el.append(label);

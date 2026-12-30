@@ -10,26 +10,24 @@
   --ort-active: color-mix(in srgb, var(--ort-ink) 13%, transparent);
 }
 
-/* Sizes. The bigger ones apply once VS Code measures the bar itself, which it does while the strip is "wrapping". */
+/* Sizes change heights only, never the text. The bigger ones apply once VS Code measures the bar itself, which it does while the strip is "wrapping". */
 .monaco-workbench :is(#ort, .title)[data-ort] > .tabs-and-actions-container {
   --ort-height: max(20px, calc(var(--editor-group-tab-height) - 8px));
-  --ort-text: 13px; --ort-small: 12px; --ort-icon: 16px; --ort-button: 20px; --ort-widest: 210px;
+  --ort-text: 13px; --ort-small: 12px; --ort-icon: 16px; --ort-button: 20px;
 }
 .monaco-workbench :is(#ort, .title)[data-ort][data-ort="large"] > .tabs-and-actions-container.wrapping {
   --editor-group-tab-height: 46px; --ort-height: 36px;
-  --ort-text: 15px; --ort-small: 14px; --ort-icon: 18px; --ort-button: 24px; --ort-widest: 250px;
 }
 .monaco-workbench :is(#ort, .title)[data-ort][data-ort="extraLarge"] > .tabs-and-actions-container.wrapping {
   --editor-group-tab-height: 56px; --ort-height: 46px;
-  --ort-text: 18px; --ort-small: 16px; --ort-icon: 22px; --ort-button: 28px; --ort-widest: 300px;
 }
 /* VS Code starts "wrapping" when the tabs are wider than the bar, so make them */
 .monaco-workbench :is(#ort, .title)[data-ort]:is([data-ort="large"], [data-ort="extraLarge"]) > .tabs-and-actions-container:not(.wrapping) .tabs-container::after {
   content: ""; flex: 0 0 100%; height: 1px; visibility: hidden;
 }
 .ort-layer { --ort-row: 30px; --ort-text: 13px; --ort-small: 12px; --ort-icon: 16px; --ort-button: 20px; --ort-panel: 440px; }
-.ort-layer[data-ort="large"] { --ort-row: 38px; --ort-text: 15px; --ort-small: 14px; --ort-icon: 18px; --ort-button: 24px; --ort-panel: 520px; }
-.ort-layer[data-ort="extraLarge"] { --ort-row: 46px; --ort-text: 18px; --ort-small: 16px; --ort-icon: 22px; --ort-button: 28px; --ort-panel: 620px; }
+.ort-layer[data-ort="large"] { --ort-row: 38px; }
+.ort-layer[data-ort="extraLarge"] { --ort-row: 46px; }
 
 /* One row, whatever workbench.editor.wrapTabs says */
 .monaco-workbench :is(#ort, .title)[data-ort] > .tabs-and-actions-container .tabs-container {
@@ -63,7 +61,7 @@
   left: auto !important;
   width: max-content !important;
   min-width: 0 !important;
-  max-width: min(var(--ort-widest), 100%) !important;
+  max-width: 100% !important;
   flex: 0 0 auto !important;
 }
 .monaco-workbench :is(#ort, .title)[data-ort] .tabs-container > .tab:hover { background: var(--ort-hover) !important; }
@@ -77,13 +75,11 @@
 }
 .monaco-workbench :is(#ort, .title)[data-ort] .tabs-container > .tab[data-ort-hidden] * { visibility: hidden; }
 
-/* Names */
+/* Names are shown in full. Only one that is wider than the whole row ends in an ellipsis. */
 .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label { min-width: 0; overflow: hidden; padding: 0 !important; }
 .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label > .monaco-icon-label-container { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label > .monaco-icon-label-container::after { display: none !important; }
-.monaco-workbench :is(#ort, .title)[data-ort] .label-name[data-ort-short] { font-size: 0 !important; }
-.monaco-workbench :is(#ort, .title)[data-ort] .label-name[data-ort-short]::after { content: attr(data-ort-short); font-size: var(--ort-text); }
-.monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label, .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label .label-name:not([data-ort-short]) { font-size: var(--ort-text) !important; }
+.monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label, .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label .label-name { font-size: var(--ort-text) !important; }
 .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label .label-description { font-size: var(--ort-small) !important; }
 .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label::before, .monaco-workbench :is(#ort, .title)[data-ort] .tab > .tab-label > .monaco-icon-label-iconpath,
 .ort-row .monaco-icon-label::before, .ort-row .monaco-icon-label > .monaco-icon-label-iconpath { width: var(--ort-icon); background-size: var(--ort-icon) !important; }

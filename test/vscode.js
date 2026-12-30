@@ -11,21 +11,13 @@ const patch = require('../patch');
 const args = process.argv.slice(2);
 const version = args.find(arg => !arg.startsWith('--')) || 'stable';
 const shots = args.includes('--shots');
-const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'ort-run-'));
-const settingsFile = path.join(temp, 'data', 'User', 'settings.json');
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ort-run-'));
 const ROW = '.tabs-and-actions-container:not(.empty)';
 let failed = 0;
 
 const check = (name, ok, detail = '') => {
   if (!ok) failed++;
   console.log(`${ok ? 'ok  ' : 'FAIL'}  ${name}${ok ? '' : `  ${JSON.stringify(detail)}`}`);
-};
-const settings = more => {
-  fs.mkdirSync(path.dirname(settingsFile), { recursive: true });
-  fs.writeFileSync(settingsFile, JSON.stringify({
-    'workbench.startupEditor': 'none', 'workbench.editor.enablePreview': false, 'workbench.editor.wrapTabs': true,
-    'update.mode': 'none', 'telemetry.telemetryLevel': 'off', 'chat.disableAIFeatures': true, 'window.restoreWindows': 'none', ...more,
-  }));
 };
 const findAppRoot = exe => {
   const dir = path.dirname(exe);
@@ -34,17 +26,51 @@ const findAppRoot = exe => {
   return roots.find(root => fs.existsSync(path.join(root, 'product.json')));
 };
 
+// Hard links, so a copy takes no space and no time. The patch replaces files instead of writing into them,
+// so the downloaded VS Code stays clean.
+const linkCopy = (from, to) => {
+  fs.mkdirSync(to, { recursive: true });
+  for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    const [source, target] = [path.join(from, entry.name), path.join(to, entry.name)];
+    if (entry.isDirectory()) linkCopy(source, target);
+    else if (entry.isSymbolicLink()) fs.symlinkSync(fs.readlinkSync(source), target);
+    else fs.linkSync(source, target);
+  }
+};
+
 async function main() {
-  const exe = await downloadAndUnzipVSCode({ version, cachePath: path.join(os.tmpdir(), 'one-row-tabs-vscode'), reporter: { report() {}, error: console.error } });
+  const cache = path.join(os.tmpdir(), 'one-row-tabs-vscode');
+  const exe = await downloadAndUnzipVSCode({ version, cachePath: cache, reporter: { report() {}, error: console.error } });
+  const [folder] = path.relative(cache, exe).split(path.sep);
+  console.log(`VS Code ${JSON.parse(fs.readFileSync(path.join(findAppRoot(exe), 'product.json'), 'utf8')).version}`);
+  // The parts do not depend on each other. Each gets its own VS Code, so they can run at the same time.
+  const results = await Promise.allSettled([switching, looks].map((part, i) => {
+    const temp = path.join(root, part.name);
+    linkCopy(path.join(cache, folder), path.join(temp, 'code'));
+    return run(part, temp, path.join(temp, 'code', path.relative(path.join(cache, folder), exe)), 9400 + i * 250 + Math.floor(Math.random() * 250));
+  }));
+  for (const { reason } of results) if (reason) {
+    failed++;
+    console.log(`FAIL  ${reason.message}`);
+  }
+}
+
+async function run(part, temp, exe, port) {
   const appRoot = findAppRoot(exe);
+  const settings = more => {
+    const file = path.join(temp, 'data', 'User', 'settings.json');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({
+      'workbench.startupEditor': 'none', 'workbench.editor.enablePreview': false, 'workbench.editor.wrapTabs': true,
+      'update.mode': 'none', 'telemetry.telemetryLevel': 'off', 'chat.disableAIFeatures': true, 'window.restoreWindows': 'none', ...more,
+    }));
+  };
   patch.remove(appRoot);
   const original = fs.readFileSync(patch.findPage(appRoot));
-  console.log(`VS Code ${JSON.parse(fs.readFileSync(path.join(appRoot, 'product.json'), 'utf8')).version}`);
   settings({});
 
   // Started from a VS Code terminal, these variables would make the new one attach to yours.
   const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => !/^(VSCODE|ELECTRON)_/.test(key)));
-  const port = 9400 + Math.floor(Math.random() * 500);
   const code = spawn(exe, [
     path.join(__dirname, 'workspace'), `--user-data-dir=${path.join(temp, 'data')}`, `--extensions-dir=${path.join(temp, 'ext')}`,
     `--extensionDevelopmentPath=${path.join(__dirname, '..')}`, `--extensionDevelopmentPath=${path.join(__dirname, 'fixture')}`,
@@ -62,8 +88,8 @@ async function main() {
       if (!page) await new Promise(done => setTimeout(done, 200));
     }
     page.setDefaultTimeout(20_000);
-    await steps(page, appRoot, original).catch(async error => {
-      const picture = path.join(os.tmpdir(), 'one-row-tabs-failure.png');
+    await part({ page, settings, appRoot, original, ...await start(page) }).catch(async error => {
+      const picture = path.join(os.tmpdir(), `one-row-tabs-failure-${part.name}.png`);
       await page.screenshot({ path: picture }).catch(() => {});
       throw new Error(`${error.message.split('\n')[0]}  See ${picture}`);
     });
@@ -71,11 +97,11 @@ async function main() {
     const session = await browser?.newBrowserCDPSession().catch(() => null);
     await session?.send('Browser.close').catch(() => {});
     code.kill();
-    patch.remove(appRoot);
   }
 }
 
-async function steps(page, appRoot, original) {
+// Turns the extension on and returns what the parts use to work with the window.
+async function start(page) {
   const ready = () => page.getByText('fixture ready').waitFor({ state: 'attached' });
   const button = name => page.getByRole('button', { name }).first().click();
   // Only the editor area, so the text is still readable at the width of the README.
@@ -112,7 +138,13 @@ async function steps(page, appRoot, original) {
       }),
       // Space after the name of a tab that has no button showing
       slack: Math.max(0, ...shown.filter(tab => !tab.matches('.active, .sticky, .dirty')).map(tab => tab.getBoundingClientRect().right - tab.querySelector('.tab-label').getBoundingClientRect().right)),
-      short: [...document.querySelectorAll('[data-ort-short]')].map(el => el.getAttribute('data-ort-short')),
+      // Names that are cut although the row has space for them
+      cut: tabs.filter(tab => {
+        const box = tab.querySelector('.monaco-icon-label-container');
+        const range = document.createRange();
+        range.selectNodeContents(box);
+        return range.getBoundingClientRect().width > box.clientWidth + 1 && tab.offsetWidth < tab.parentElement.clientWidth - 10;
+      }).map(tab => tab.textContent),
     };
   }, ROW);
   const list = page.locator('.ort-panel');
@@ -133,6 +165,10 @@ async function steps(page, appRoot, original) {
   await pause(500);
   await page.locator('.notifications-toasts .codicon-notifications-clear').first().click({ timeout: 1500 }).catch(() => {});
 
+  return { button, shot, pause, command, state, list, pick };
+}
+
+async function switching({ page, settings, shot, pause, command, state, list, pick }) {
   let now = await state();
   check('one row, although wrapTabs is on', now.heights.length === 1 && now.heights[0] <= 35, now);
   check('no tab is cut off by the edge', now.inside, now);
@@ -151,7 +187,7 @@ async function steps(page, appRoot, original) {
   check('typing and Enter opens a tab', now.active[0] === 'Implement the landing page pricing table' && now.activeShown, now);
   await pick('footer');
   now = await state();
-  check('names that start the same are told apart', now.short.includes('Implement… footer links') && now.short.includes('Implement… pricing table'), now.short);
+  check('long names are shown in full', now.cut.length === 0 && now.active[0] === 'Implement the landing page footer links' && now.activeShown, now);
 
   const editor = await page.locator('.editor-group-container.active > .editor-container').boundingBox();
   await page.mouse.click(editor.x + 200, editor.y + 150);
@@ -196,11 +232,13 @@ async function steps(page, appRoot, original) {
   await command('One Row Tabs: Show All Tabs');
   await pause(400);
   check('the command palette opens the list', await list.count() === 1);
-  await page.keyboard.press('Escape');
+}
 
+async function looks({ page, settings, appRoot, original, button, pause, command, state, list, pick }) {
+  await pick('style.css');
   await page.keyboard.press('Control+\\');
   await pause(900);
-  now = await state();
+  let now = await state();
   check('a split gives two rows of tabs, each in its own group', now.heights.length === 2 && now.inside && now.activeShown, now);
   await page.keyboard.press('Alt+Q');
   await pause(300);
@@ -213,7 +251,7 @@ async function steps(page, appRoot, original) {
     await pause(1500);
     now = await state();
     const look = modern ? 'modern' : 'classic';
-    check(`${look} look: one row, short names, no wasted space`, now.heights.every(h => h <= 35) && now.inside && now.short.length === 3 && now.slack <= 12 && now.modern === modern, now);
+    check(`${look} look: one row, full names, no wasted space`, now.heights.every(h => h <= 35) && now.inside && now.cut.length === 0 && now.slack <= 12 && now.modern === modern, now);
   }
 
   // The classic look stays on from here. VS Code 1.151 itself leaves a gap when the look changes after this step.
@@ -233,7 +271,7 @@ async function steps(page, appRoot, original) {
     settings({ 'workbench.experimental.modernUI': false, 'workbench.editor.wrapTabs': false, 'oneRowTabs.size': size });
     await pause(1500);
     now = await state();
-    check(`size ${size}: ${height}px, the editor fits below it`, now.heights.every(h => h === height) && now.gap <= 1 && now.inside, now);
+    check(`size ${size}: ${height}px, normal text, the editor fits below it`, now.heights.every(h => h === height) && now.text === 13 && now.cut.length === 0 && now.gap <= 1 && now.inside, now);
     if (size === 'large') {
       await page.keyboard.press('Control+\\');
       await pause(900);
@@ -254,7 +292,7 @@ main()
     console.log(`FAIL  ${error.message}`);
   })
   .finally(() => {
-    try { fs.rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch {}
+    try { fs.rmSync(root, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 }); } catch {}
     console.log(failed ? `${failed} failed` : 'all passed');
     process.exit(failed ? 1 : 0);
   });

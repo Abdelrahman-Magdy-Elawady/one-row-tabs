@@ -2,20 +2,20 @@
 
 A calm, modern tab bar for VS Code. Your tabs stay on one row, you can read their names, and every open tab is one shortcut away.
 
-![Four readable tabs on one row, with the list of all open tabs below, sorted into files, Claude chats and terminals](media/screenshot-list.png)
+![Tabs with their full names on one row, with the list of all open tabs below, sorted into files, Claude chats and terminals](media/screenshot-list.png)
 
 ## What changes
 
 - **One row, always.** No wrapping and no sideways scrolling. The row keeps the tabs you used last, and a `+9` button holds the rest.
-- **Names you can read.** Tabs are never squeezed. When long names start the same way, the row shows the part that differs: `Implement… pricing table` next to `Implement… footer links`.
+- **Names in full.** Tabs are never squeezed and long names are not cut off. Tabs that no longer fit move behind the button.
 - **A list of everything.** Press `Alt+Q` or click the button to see all open tabs with their full names, sorted into files, Claude and Codex chats, terminals and other panels.
 - **Fast switching.** The tab you came from is already selected, so `Alt+Q` then `Enter` goes back and forth. Or type a few letters of any name.
 
 It uses the colors of your theme and the icons of your icon theme. Dragging, right-click menus, pinning and VS Code's own tab settings keep working.
 
-## Bigger tabs
+## Taller tabs
 
-If the tabs are hard to read, open Settings, search for `oneRowTabs.size` and choose **Large** or **Extra Large**. The tabs, their text and icons, and the list of all tabs grow together.
+For tabs that are easier to see and click, open Settings, search for `oneRowTabs.size` and choose **Large** or **Extra Large**. The tabs and the rows in the list get taller. The text keeps its size.
 
 ![The same tabs in the Large size](media/screenshot-large.png)
 
@@ -46,5 +46,6 @@ The extension collects no data and makes no network requests.
 
 ## Limits
 
+- Claude Code shortens its own session names to 25 characters before VS Code gets them, so those tabs can still end in `…`.
 - Editors moved to their own floating window keep the original tab bar.
 - The list needs `workbench.editor.showTabs` set to `multiple`, which is the default. Otherwise `Alt+Q` opens VS Code's own list of editors.
